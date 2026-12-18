@@ -11,9 +11,9 @@ export const AGAIN_BTN = { x: 490, y: 596, w: 300, h: 68 };
 export const DRAFT_CENTERS = [400, 640, 880];
 
 const SUIT_CARDS = [
-  { id: 't-water', suit: 'water', name: 'HOSE JET', value: 2, cost: 1, kind: 'douse', rarity: 'common', text: 'Douse 2 fire\non one building' },
-  { id: 't-foam', suit: 'foam', name: 'FOAM BLAST', value: 1, cost: 1, kind: 'foam', rarity: 'common', text: 'Douse 1 + SHIELD\nblocks fire growth' },
-  { id: 't-rain', suit: 'rain', name: 'RAIN SHOWER', value: 1, cost: 2, kind: 'rain', rarity: 'common', text: 'Douse 1 fire\non ALL buildings' },
+  { id: 't-water', suit: 'water', name: 'HOSE JET', value: 2, cost: 1, kind: 'douse', rarity: 'common', text: 'FOCUSED: -2 fire\none building, can finish' },
+  { id: 't-foam', suit: 'foam', name: 'FOAM BLAST', value: 1, cost: 1, kind: 'foam', rarity: 'common', text: 'SAFE: -1 + SHIELD\nblocks intent, slick!' },
+  { id: 't-rain', suit: 'rain', name: 'RAIN SHOWER', value: 1, cost: 2, kind: 'rain', rarity: 'common', text: 'WIDE: -1 ALL\nleaves 1 ember' },
   { id: 't-evac', suit: 'evacuate', name: 'RESCUE LADDER', value: 0, cost: 1, kind: 'evacuate', rarity: 'common', text: 'Save ALL citizens\n(fire must be 0)' },
 ];
 
@@ -55,19 +55,20 @@ export function drawTitleScreen(ctx, state, time, ui) {
   // title block
   outlinedText(ctx, 'RESCUE DECK', 640, 96, 92, '#ffd54f');
   panel(ctx, 310, 148, 660, 42, 'rgba(18,28,52,0.92)', '#ffffff', 3, 14);
-  text(ctx, '48 Cards  ·  6 Districts  ·  55 Citizens  ·  Perfect Rescue', 640, 170, 22, '#ffffff');
-  text(ctx, 'Play cards. Douse flames. Save the city.', 640, 214, 21, '#ffffff');
+  text(ctx, '48 Cards  ·  6 Districts  ·  55 Citizens  ·  Rescue Chain', 640, 170, 22, '#ffffff');
+  text(ctx, 'Beat the face-up Fire Deck. Chain Perfect Rescues!', 640, 214, 21, '#ffffff');
   // robot hero centre, fan of the 4 suit cards in front
   drawRobot(ctx, 640, 484, 0.88, time, -0.55, false);
   SUIT_CARDS.forEach((card, i) => {
     const cx = 640 + (i - 1.5) * 152;
-    drawPlayerCard(ctx, card, cx, 636, 140, 154, { angle: (i - 1.5) * 0.06 });
+    drawPlayerCard(ctx, card, cx, 624, 140, 154, { angle: (i - 1.5) * 0.06 });
   });
   // how-to chips left/right, clear of the buildings
   const chips = [
-    ['💧 DOUSE', 'put fire to 0', 112, 272], ['🪜 EVACUATE', 'save citizens +100', 112, 356],
-    ['🔥 FIRE DECK', 'opponent hand is\nface-up — counter it!', 1168, 272],
-    ['⭐ PERFECT', 'douse + evacuate\nsame turn = +150', 1168, 356],
+    ['💧 TRADE-OFFS', 'water finishes · foam\nshields · rain = ember', 112, 272],
+    ['⛓ RESCUE CHAIN', 'Perfect Rescues in a\nrow multiply +150 xN', 112, 356],
+    ['🔥 FIRE DECK', 'intent face-up —\nOUT or SHIELD to beat', 1168, 272],
+    ['🌪 FIRE STORM', 'final districts: extra\nintent — choose to save', 1168, 356],
   ];
   for (const [title, sub, cx, cy] of chips) {
     panel(ctx, cx - 100, cy - 36, 200, 72, 'rgba(255,255,255,0.94)', NAVY, 3, 14);
@@ -111,8 +112,10 @@ function scoreBreakdown(ctx, state, cx, topY) {
     ['⭐ Final score', String(state.score)],
     ['🛟 Citizens saved', `${state.saved}  (+${state.saved * 100})`],
     ['💔 Citizens lost', String(state.lost)],
-    ['🏆 Perfect Rescues', `${state.perfectRescues}  (+${state.perfectRescues * 150})`],
-    ['🔥 Fire cards countered', String(state.stats.countered)],
+    ['🏆 Perfect Rescues', String(state.perfectRescues)],
+    ['⛓ Best Rescue Chain', `x${Math.max(1, state.bestChain || 1)}`],
+    ['🔥 Fire intents beaten', String(state.stats.countered)],
+    ['🌪 Storms held', String(state.stats.stormHeld || 0)],
     ['🃏 Cards played', String(state.stats.cardsPlayed)],
     ['⚡ Best combo', `x${Math.max(1, state.bestCombo)}`],
   ];
@@ -187,18 +190,19 @@ export function drawHelpOverlay(ctx, state) {
   outlinedText(ctx, 'HOW TO PLAY', 640, 112, 42, '#e64a19');
   const lines = [
     ['🎯 GOAL', 'Save 55 citizens across 6 districts. Lose 4 citizens (or run out of turns) and the city falls.'],
-    ['💧 WATER', 'Douse 2-3 fire on one building.  🫧 FOAM douses 1 + SHIELD blocks all fire growth.'],
-    ['🌧 RAIN', 'Douses every building at once.  🪜 EVACUATE saves all citizens — only at fire 0!'],
-    ['⭐ PERFECT RESCUE', 'Douse a building to 0 AND evacuate it the same turn: +150 bonus.'],
-    ['🔥 FIRE DECK', 'The opponent hand is face-up on top. It resolves when you END TURN.'],
-    ['🛡 COUNTER', 'Put its target fire to 0 and EMBER/BLAZE fizzle (+30). Foam shields block fire.'],
+    ['💧 WATER FOCUSED', 'Finishes one building.  🫧 FOAM SAFE shields intent but slick delays evac a turn.'],
+    ['🌧 RAIN WIDE', 'Hits ALL buildings but leaves 1 ember.  🪜 EVACUATE only at fire 0, not slick.'],
+    ['⛓ RESCUE CHAIN', 'Douse to 0 + evacuate same turn = Perfect +150. Consecutive turns multiply x2, x3…'],
+    ['🔥 FIRE DECK', 'Opponent intent is face-up, counter printed on it. Resolves at END TURN.'],
+    ['🛡 COUNTER', 'OUT or SHIELD the target to beat intent (+30). Foam also filters SMOKE.'],
+    ['⭐🌪 EVENTS', 'GOLDEN HYDRANT once per run: -2 ALL. Final districts: FIRE STORM extra intent.'],
     ['⚡ ENERGY', '3 per turn. Card cost is the gold orb. SMOKE steals 1 energy next turn.'],
     ['🏠 INTEGRITY', 'Fire at 3 eats a heart each turn. 0 hearts = collapse, citizens inside are lost.'],
     ['🃏 DRAFT', 'Clear a district, draft 1 of 3 gold upgrades into your 48-card deck. FOAM then WATER = STEAM BURST, RAIN then EVACUATE = RAINBOW RESCUE.'],
     ['⌨ KEYS', '1-5 select card · ←/→ choose building · Enter play · E end turn · R restart · H help'],
   ];
   lines.forEach(([title, body], i) => {
-    const y = 162 + i * 46;
+    const y = 156 + i * 40;
     text(ctx, title, 282, y, 16.5, NAVY, 'left');
     // wrap body to two lines max, right of the title
     ctx.font = '700 15px "Trebuchet MS", sans-serif';

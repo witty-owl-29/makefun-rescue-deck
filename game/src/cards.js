@@ -9,7 +9,12 @@ export const SUITS = {
   evacuate: { name: 'EVACUATE', shape: 'ladder',  color: '#f59e0b', dark: '#9a5b00', light: '#ffe9bf' },
 };
 
-// kind: douse (one building), foam (douse + shield), rain (all buildings), evacuate, upgrade variants
+// Trade-off roles (no suit is the always-best answer):
+// WATER = FOCUSED, finishes one building (enables Perfect Rescue) but no shield.
+// FOAM  = SAFE, shields vs the Fire Deck intent, but slick foam delays evacuation a turn.
+// RAIN  = WIDE, hits every building, but leaves 1 ember — it can never finish a fire.
+// EVACUATE = only works at fire 0, so it rewards planning the douse first.
+// kind: douse (one building), foam (douse + shield), rain (all, ember floor), evacuate, upgrades
 function card(id, suit, name, value, cost, kind, rarity, text) {
   return { id, suit, name, value, cost, kind, rarity, text };
 }
@@ -21,15 +26,17 @@ export function buildRescueDeck() {
   const add = (count, suit, name, value, cost, kind, rarity, text) => {
     for (let i = 0; i < count; i++) deck.push(card(`${suit}-${++n}`, suit, name, value, cost, kind, rarity, text));
   };
-  add(8, 'water', 'HOSE JET', 2, 1, 'douse', 'common', 'Douse 2 fire\non one building');
-  add(4, 'water', 'FIRE CANNON', 3, 2, 'douse', 'rare', 'Douse 3 fire\non one building');
-  add(8, 'foam', 'FOAM BLAST', 1, 1, 'foam', 'common', 'Douse 1 + SHIELD\nblocks fire growth');
-  add(5, 'rain', 'RAIN SHOWER', 1, 2, 'rain', 'common', 'Douse 1 fire\non ALL buildings');
-  add(3, 'rain', 'DOWNPOUR', 2, 3, 'rain', 'rare', 'Douse 2 fire\non ALL buildings');
+  add(8, 'water', 'HOSE JET', 2, 1, 'douse', 'common', 'FOCUSED: -2 fire\none building, can finish');
+  add(4, 'water', 'FIRE CANNON', 3, 2, 'douse', 'rare', 'FOCUSED: -3 fire\none building, can finish');
+  add(8, 'foam', 'FOAM BLAST', 1, 1, 'foam', 'common', 'SAFE: -1 + SHIELD\nblocks intent, slick!');
+  add(5, 'rain', 'RAIN SHOWER', 1, 2, 'rain', 'common', 'WIDE: -1 ALL\nleaves 1 ember');
+  add(3, 'rain', 'DOWNPOUR', 2, 3, 'rain', 'rare', 'WIDE: -2 ALL\nleaves 1 ember');
   add(8, 'evacuate', 'RESCUE LADDER', 0, 1, 'evacuate', 'common', 'Save ALL citizens\n(fire must be 0)');
-  add(3, 'water', 'WATER BALLOON', 1, 0, 'douse', 'common', 'Douse 1 fire\nFREE (0 energy)');
-  add(3, 'foam', 'FOAM CANNON', 2, 2, 'foam', 'rare', 'Douse 2 + SHIELD\nblocks fire growth');
-  add(3, 'rain', 'CLOUD BURST', 2, 2, 'rain', 'rare', 'Douse 2 fire\non ALL buildings');
+  add(2, 'water', 'WATER BALLOON', 1, 0, 'douse', 'common', 'FOCUSED: -1 fire\nFREE, can finish');
+  // the one-of-a-kind board swing: once per run, then it is gone
+  add(1, 'water', 'GOLDEN HYDRANT', 2, 2, 'hydrant', 'gold', 'ONCE/RUN: -2 ALL\nfinishes + rinses foam');
+  add(3, 'foam', 'FOAM CANNON', 2, 2, 'foam', 'rare', 'SAFE: -2 + SHIELD\nblocks intent, slick!');
+  add(3, 'rain', 'CLOUD BURST', 2, 2, 'rain', 'rare', 'WIDE: -2 ALL\nleaves 1 ember');
   add(3, 'evacuate', 'SAFETY NET', 0, 1, 'evacuateDraw', 'rare', 'Save ALL citizens\n+ draw 2 cards');
   return deck; // exactly 48
 }
@@ -47,14 +54,14 @@ export const FIRE_CARDS = {
 
 // Draft upgrades offered between missions (choose 1 of 3, added to the deck).
 export const UPGRADES = [
-  card('up-golden-hose', 'water', 'GOLDEN HOSE', 4, 2, 'douse', 'gold', 'Douse 4 fire\non one building'),
-  card('up-storm-rain', 'rain', 'STORM RAIN', 3, 3, 'rain', 'gold', 'Douse 3 fire\non ALL buildings'),
+  card('up-golden-hose', 'water', 'GOLDEN HOSE', 4, 2, 'douse', 'gold', 'FOCUSED: -4 fire\none building, can finish'),
+  card('up-storm-rain', 'rain', 'STORM RAIN', 3, 3, 'rain', 'gold', 'WIDE: -3 ALL\nleaves 1 ember'),
   card('up-swift-ladder', 'evacuate', 'SWIFT LADDER', 0, 1, 'evacuateDraw', 'gold', 'Save ALL citizens\n+ draw 2 cards'),
-  card('up-foam-wall', 'foam', 'FOAM WALL', 1, 2, 'foamAll', 'gold', 'Douse 1 + SHIELD\non ALL buildings'),
-  card('up-turbo-pump', 'water', 'TURBO PUMP', 2, 0, 'douse', 'gold', 'Douse 2 fire\nFREE (0 energy)'),
-  card('up-angel-rain', 'rain', 'ANGEL RAIN', 1, 1, 'rain', 'gold', 'Douse 1 fire\non ALL, cheap!'),
-  card('up-hydrant-king', 'water', 'HYDRANT KING', 3, 1, 'douse', 'gold', 'Douse 3 fire\ncheap pressure!'),
-  card('up-bubble-dome', 'foam', 'BUBBLE DOME', 2, 2, 'foamAll', 'gold', 'Douse 2 + SHIELD\non ALL buildings'),
+  card('up-foam-wall', 'foam', 'FOAM WALL', 1, 2, 'foamAll', 'gold', 'SAFE: -1 + SHIELD ALL\nblocks intent, slick!'),
+  card('up-turbo-pump', 'water', 'TURBO PUMP', 2, 0, 'douse', 'gold', 'FOCUSED: -2 fire\nFREE, can finish'),
+  card('up-angel-rain', 'rain', 'ANGEL RAIN', 1, 1, 'rain', 'gold', 'WIDE: -1 ALL cheap\nleaves 1 ember'),
+  card('up-hydrant-king', 'water', 'HYDRANT KING', 3, 1, 'douse', 'gold', 'FOCUSED: -3 fire\ncheap, can finish'),
+  card('up-bubble-dome', 'foam', 'BUBBLE DOME', 2, 2, 'foamAll', 'gold', 'SAFE: -2 + SHIELD ALL\nblocks intent, slick!'),
   card('up-sky-lift', 'evacuate', 'SKY LIFT', 0, 0, 'evacuateDraw', 'gold', 'Save ALL citizens\nFREE + draw 2'),
 ];
 

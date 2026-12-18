@@ -62,14 +62,14 @@ check('four suits present', ['water', 'foam', 'rain', 'evacuate'].every((s) => b
   check('foam shield blocks blaze + growth', s.buildings[0].fire === 1, `fire=${s.buildings[0].fire}`);
 }
 
-// 6. Rain douses all buildings
+// 6. Rain is WIDE but leaves a 1-fire ember it can never finish (trade-off)
 {
   const s = startRun(createGame(7));
   s.buildings.forEach((b, i) => { b.fire = i + 1; });
   s.hand = [mk('rain', 'DOWNPOUR', 2, 3, 'rain')];
   s.energy = 3;
   playCard(s, 0, -1);
-  check('rain douses all', s.buildings.map((b) => b.fire).join(',') === '0,0,1', s.buildings.map((b) => b.fire).join(','));
+  check('rain wide, ember floor', s.buildings.map((b) => b.fire).join(',') === '1,1,1', s.buildings.map((b) => b.fire).join(','));
 }
 
 // 7. Draft: clearing mission 1 offers 3 upgrades, choosing starts mission 2 with bigger deck
@@ -181,14 +181,14 @@ check('four suits present', ['water', 'foam', 'rain', 'evacuate'].every((s) => b
 }
 {
   const s = startRun(createGame(7));
-  s.buildings.forEach((b) => { b.fire = 1; });
+  s.buildings.forEach((b, i) => { b.fire = i === 0 ? 0 : 3; });
   s.buildings[0].citizensLeft = 2;
   s.hand = [mk('rain', 'RAIN SHOWER', 1, 2, 'rain'), mk('evacuate', 'RESCUE LADDER', 0, 1, 'evacuate')];
   s.energy = 3;
-  playCard(s, 0, -1); // all fire -> 0
+  playCard(s, 0, -1); // wide douse elsewhere, building 0 already safe
   const before = s.score;
   const r = playCard(s, 0, 0);
-  check('rainbow rescue +50 (plus perfect +150)', r.ok && s.score - before === 200 + 150 + 50,
+  check('rainbow rescue +50', r.ok && s.score - before === 200 + 50,
     `score delta ${s.score - before}`);
 }
 
@@ -210,6 +210,50 @@ check('four suits present', ['water', 'foam', 'rain', 'evacuate'].every((s) => b
   const before = s.score;
   endTurn(s);
   check('heatwave countered when nothing burns', s.stats.countered === 1 && s.score - before === 30);
+}
+
+// 14. V3 trade-offs + counterplay + Rescue Chain + Golden Hydrant + Fire Storm
+{
+  const { refreshFireCounters, startMission } = await import('../game/src/state.js');
+  const s = startRun(createGame(7));
+  s.buildings[0].fire = 1; s.buildings[0].citizensLeft = 2;
+  s.hand = [mk('foam', 'FOAM BLAST', 1, 1, 'foam'), mk('evacuate', 'RESCUE LADDER', 0, 1, 'evacuate')];
+  s.energy = 3;
+  playCard(s, 0, 0);
+  const slick = playCard(s, 0, 0);
+  s.buildings[0].fire = 1; // still burning behind the shield for the gust check
+  check('slick foam delays evacuation', !slick.ok && /slick/.test(slick.reason), slick.reason);
+  s.fireHand = [
+    { kind: 'gust', targetId: 0, targetName: 'BAKERY', countered: false },
+    { kind: 'smoke', targetId: 1, targetName: 'HOTEL', countered: false },
+    { kind: 'blaze', targetId: 2, targetName: 'SCHOOL', countered: false },
+  ];
+  s.buildings[2].fire = 2;
+  refreshFireCounters(s);
+  check('shield blocks gust + filters smoke', s.fireHand[0].blocked && s.fireHand[1].blocked);
+  check('intent prints its counter', /OUT or SHIELD SCHOOL/.test(s.fireHand[2].counterHint), s.fireHand[2].counterHint);
+}
+{
+  const s = startRun(createGame(7));
+  const perfect = (idx) => {
+    s.buildings[idx].fire = 1; s.buildings[idx].citizensLeft = 2;
+    s.buildings[idx].evacuated = false; s.buildings[idx].slick = false;
+    s.energy = 3; s.extinguishedThisTurn = [];
+    s.hand = [mk('water', 'HOSE JET', 2, 1, 'douse'), mk('evacuate', 'RESCUE LADDER', 0, 1, 'evacuate')];
+    playCard(s, 0, idx); playCard(s, 0, idx);
+  };
+  perfect(0);
+  const before = s.score;
+  s.turn += 1; perfect(1);
+  check('rescue chain x2 multiplies', s.rescueChain === 2 && s.score - before >= 500, `chain=${s.rescueChain}`);
+  s.buildings.forEach((b, i) => { b.fire = [2, 3, 1][i]; b.evacuated = false; });
+  s.hand = [mk('water', 'GOLDEN HYDRANT', 2, 2, 'hydrant')]; s.energy = 3;
+  playCard(s, 0, -1);
+  check('golden hydrant -2 all, finishes', s.buildings.map((b) => b.fire).join(',') === '0,1,0');
+  check('golden hydrant once per run', s.hydrantUsed && !s.discard.some((c) => c.kind === 'hydrant'));
+  const { startMission } = await import('../game/src/state.js');
+  startMission(s, 4);
+  check('fire storm extra intent district 5', s.storm === true && s.fireHand.length === 5, `intents=${s.fireHand.length}`);
 }
 
 console.log(failures === 0 ? '\nALL TESTS PASS' : `\n${failures} FAILURES`);

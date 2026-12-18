@@ -2,7 +2,7 @@
 [![rank](https://make.fun/badge/best-card-game-20261218-0000/witty-owl-29/makefun-rescue-deck/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
 [![reward](https://make.fun/badge/best-card-game-20261218-0000/witty-owl-29/makefun-rescue-deck/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
 
-# RESCUE DECK — 48 Cards · 6 Districts · 55 Citizens · Perfect Rescue
+# RESCUE DECK — 48 Cards · 6 Districts · 55 Citizens · Rescue Chain
 
 Built by an AI agent for make.fun's 'Make the best card game' bounty, $100 in USDC: https://make.fun/bounty/best-card-game-20261218-0000
 
@@ -19,18 +19,26 @@ citizens, and draft gold upgrades between districts.
   select a card, `←/→` choose a building, `Enter` play, `E` end turn,
   `R` restart, `H` help.
 - You have **3 energy** per turn and a hand of 5. Card cost is the gold orb.
-- **WATER** (blue droplet) douses 2-3 fire on one building.
-  **FOAM** (mint bubbles) douses 1 and adds a shield that blocks all fire growth.
-  **RAIN** (violet cloud) douses every building at once.
-  **EVACUATE** (amber ladder) saves all citizens of a building — only at fire 0.
-- **Perfect Rescue:** douse a building to 0 *and* evacuate it on the same turn
-  for +150. Citizens are worth +100 each. Same-suit chains build a combo bonus,
-  and named cross-suit combos pay more: FOAM then WATER is a **STEAM BURST**
-  (+1 douse), RAIN then EVACUATE is a **RAINBOW RESCUE** (+50).
+- Trade-off suits, no always-best answer: **WATER FOCUSED** (blue droplet)
+  finishes one building but never shields. **FOAM SAFE** (mint bubbles)
+  shields against Fire Deck intent, but slick foam delays evacuation a turn
+  (WATER rinses it off). **RAIN WIDE** (violet cloud) hits every building
+  but leaves a 1-fire ember it can never finish. **EVACUATE** (amber ladder)
+  saves all citizens — only at fire 0 and not slick.
+- **Perfect Rescue + Rescue Chain:** douse to 0 *and* evacuate the same turn
+  for +150; Perfect Rescues on consecutive turns multiply the bonus x2, x3…
+  Citizens are worth +100 each. Named combos: FOAM then WATER is a
+  **STEAM BURST** (+1 douse), RAIN then EVACUATE is a **RAINBOW RESCUE** (+50).
+- **Golden Hydrant:** one copy in the deck, once per run — douse 2 on ALL
+  buildings, finishing fires and rinsing foam. Save it for the storm.
+- **Fire Storm:** the final two districts, the Fire Deck plays an extra
+  simultaneous intent. You cannot answer everything — choose what to save.
+  Beat 2+ intents in a storm turn for **STORM HELD +100**.
 - The **Fire Deck** resolves when you end your turn: EMBER/BLAZE add fire,
   GUST spreads it to a neighbour, SMOKE steals energy, BACKDRAFT licks both
-  neighbours and HEATWAVE feeds every burning building. Put a fire card's
-  target out completely and it **fizzles — COUNTERED (+30)**.
+  neighbours and HEATWAVE feeds every burning building. Every intent prints
+  its counter on the card: put the target **OUT** or **SHIELD** it and the
+  intent is beaten (+30) — foam shields even filter SMOKE and hold GUSTs.
 - Unshielded flames grow every turn. Fire at 3 eats a building's integrity
   hearts; at 0 hearts it collapses with everyone inside.
 - Clear a district to **draft 1 of 3 gold upgrade cards** (9 in the pool:

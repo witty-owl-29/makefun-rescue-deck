@@ -34,7 +34,9 @@ export function createGame(seed = 73) { // seed 73: solver-verified, mission 1 c
     score: 0, saved: 0, lost: 0, combo: 0, lastSuit: null, bestCombo: 0,
     deck: [], hand: [], discard: [], fireHand: [], buildings: [],
     log: [], banner: null, draftChoices: [], perfectRescues: 0,
-    extinguishedThisTurn: [], stats: { cardsPlayed: 0, countered: 0, citizensSaved: 0 },
+    extinguishedThisTurn: [], rescueChain: 0, bestChain: 0, lastPerfectTurn: -9,
+    hydrantUsed: false, storm: false,
+    stats: { cardsPlayed: 0, countered: 0, citizensSaved: 0, stormHeld: 0 },
     message: '',
   };
   state.deck = shuffle(state, buildRescueDeck());
@@ -52,10 +54,13 @@ export function startRun(state) {
 export function startMission(state, index) {
   const mission = MISSIONS[index];
   state.missionIndex = index;
+  // FIRE STORM event: the last two districts, the Fire Deck plays an extra
+  // simultaneous intent — you cannot answer everything, choose what to save
+  state.storm = index >= 4;
   state.turn = 1;
   state.energyPenalty = 0;
   state.buildings = mission.buildings.map((b, i) => ({
-    ...b, id: i, shield: false, evacuated: false, collapsed: false,
+    ...b, id: i, shield: false, slick: false, evacuated: false, collapsed: false,
     citizensLeft: b.citizens, maxIntegrity: b.integrity,
   }));
   state.extinguishedThisTurn = [];
@@ -64,6 +69,7 @@ export function startMission(state, index) {
   state.energy = ENERGY_PER_TURN;
   dealFireHand(state);
   pushLog(state, `${mission.name} — save everyone!`);
+  if (state.storm) pushLog(state, '🌪 FIRE STORM! Extra intent every turn — choose what to save', 'fire');
 }
 
 export function currentMission(state) { return MISSIONS[state.missionIndex]; }
@@ -96,7 +102,8 @@ export function dealFireHand(state) {
       : ['ember', 'blaze', 'gust', 'smoke', 'spark', 'backdraft', 'heatwave', 'blaze'];
   state.fireHand = [];
   const alive = state.buildings.filter((b) => !b.collapsed && !b.evacuated);
-  for (let i = 0; i < mission.fireCards; i++) {
+  const intentCount = mission.fireCards + (state.storm ? 1 : 0);
+  for (let i = 0; i < intentCount; i++) {
     const kind = kinds[Math.floor(nextRandom(state) * kinds.length)];
     const targetPool = alive.length ? alive : state.buildings;
     const target = targetPool[Math.floor(nextRandom(state) * targetPool.length)];
@@ -105,17 +112,40 @@ export function dealFireHand(state) {
   refreshFireCounters(state);
 }
 
-// A fire card aimed at a building you put out completely FIZZLES (counterplay).
+// Counterplay is explicit and readable: every Fire Deck intent shows how to
+// beat it. Put the target OUT, or FOAM-shield it, and the intent is beaten.
+// SMOKE is filtered by any foam shield; HEATWAVE needs every flame out/shielded.
 export function refreshFireCounters(state) {
   for (const fc of state.fireHand) {
     const b = state.buildings[fc.targetId];
-    fc.countered = !!b && fc.kind !== 'smoke' && (b.collapsed || b.evacuated ||
-      (fc.kind === 'heatwave'
-        ? state.buildings.every((x) => x.collapsed || x.evacuated || x.fire === 0)
-        : b.fire === 0));
-    fc.targetName = b ? b.name : '?';
+    const standing = state.buildings.filter((x) => !x.collapsed && !x.evacuated);
+    fc.blocked = false;
+    if (!b) { fc.countered = false; fc.counterHint = ''; continue; }
+    if (fc.kind === 'smoke') {
+      fc.blocked = standing.some((x) => x.shield);
+      fc.countered = fc.blocked;
+      fc.counterHint = fc.blocked ? 'foam filters it' : 'counter: SHIELD any building';
+    } else if (fc.kind === 'heatwave') {
+      const burning = standing.filter((x) => x.fire > 0);
+      fc.countered = burning.length === 0;
+      fc.blocked = burning.length > 0 && burning.every((x) => x.shield);
+      fc.counterHint = fc.countered ? 'nothing burning'
+        : fc.blocked ? 'all flames shielded' : 'counter: OUT or SHIELD every flame';
+    } else if (fc.kind === 'gust') {
+      fc.countered = b.collapsed || b.evacuated || b.fire === 0;
+      fc.blocked = !fc.countered && !!b.shield;
+      fc.counterHint = fc.countered ? 'no flames to spread'
+        : fc.blocked ? 'shield holds the gust' : `counter: OUT or SHIELD ${b.name}`;
+    } else {
+      fc.countered = b.collapsed || b.evacuated || b.fire === 0;
+      fc.blocked = !fc.countered && !!b.shield;
+      fc.counterHint = fc.countered ? 'fire already out'
+        : fc.blocked ? 'shield blocks it' : `counter: OUT or SHIELD ${b.name}`;
+    }
+    fc.targetName = b.name;
   }
 }
+export function fireIntentBeaten(fc) { return !!(fc.countered || fc.blocked); }
 
 // --- playing cards ---
 export function validTargets(state, card) {
@@ -124,8 +154,12 @@ export function validTargets(state, card) {
   switch (card.kind) {
     case 'douse': case 'foam': return standing.filter((b) => b.fire > 0).map((b) => b.id);
     case 'evacuate': case 'evacuateDraw':
-      return standing.filter((b) => b.fire === 0 && b.citizensLeft > 0).map((b) => b.id);
-    case 'rain': case 'foamAll': return standing.some((b) => b.fire > 0) ? [-1] : [];
+      // slick foam trade-off: a building foamed this turn cannot be evacuated
+      // until next turn (WATER rinses the foam off and re-opens the ladder)
+      return standing.filter((b) => b.fire === 0 && !b.slick && b.citizensLeft > 0).map((b) => b.id);
+    case 'rain': return standing.some((b) => b.fire > 1) ? [-1] : []; // ember floor: useless vs 1-fire
+    case 'foamAll': return standing.some((b) => b.fire > 0) ? [-1] : [];
+    case 'hydrant': return !state.hydrantUsed && standing.some((b) => b.fire > 0) ? [-1] : [];
     default: return [];
   }
 }
@@ -134,23 +168,35 @@ export function previewPlay(state, card, targetId) {
   if (!card) return '';
   if (card.cost > state.energy) return `Not enough energy (needs ${card.cost}, you have ${state.energy})`;
   const b = state.buildings[targetId];
-  if (card.kind === 'rain' || card.kind === 'foamAll')
-    return `${card.name}: douse ${card.value} on ALL buildings${card.kind === 'foamAll' ? ' + shield all' : ''}`;
+  if (card.kind === 'rain') {
+    const hits = state.buildings.filter((x) => !x.collapsed && !x.evacuated && x.fire > 1).length;
+    const embers = state.buildings.filter((x) => !x.collapsed && !x.evacuated && x.fire === 1).length;
+    return `${card.name} WIDE: -${card.value} on ALL, but leaves 1 ember (hits ${hits}, ${embers} at ember) — finish with WATER/FOAM`;
+  }
+  if (card.kind === 'foamAll')
+    return `${card.name} SAFE: -${card.value} + SHIELD on ALL (blocks Fire Deck intent, slick delays evac)`;
+  if (card.kind === 'hydrant')
+    return state.hydrantUsed ? 'GOLDEN HYDRANT already spent this run'
+      : '⭐ GOLDEN HYDRANT (once per run): -2 fire on ALL, finishes fires, rinses foam — save it for the storm?';
   if (!b) return 'Pick a building';
   if (card.kind === 'evacuate' || card.kind === 'evacuateDraw') {
     if (b.fire > 0) return `${b.name} still burns (fire ${b.fire}) — douse it to 0 first!`;
+    if (b.slick) return `${b.name} is slick with foam — ladder slips! Rinse with WATER or evacuate next turn`;
     const perfect = state.extinguishedThisTurn.includes(b.id);
     return `Save ${b.citizensLeft} citizens from ${b.name} (+${b.citizensLeft * 100})${perfect ? ' + PERFECT RESCUE +150!' : ''}`;
   }
   const after = Math.max(0, b.fire - card.value);
-  const counters = state.fireHand.filter((fc) => fc.targetId === b.id && !fc.countered).length;
-  return `${card.name} on ${b.name}: fire ${b.fire} → ${after}${after === 0 && counters ? ` · COUNTERS ${counters} fire card${counters > 1 ? 's' : ''}!` : ''}${card.kind === 'foam' ? ' + SHIELD' : ''}`;
+  const intents = state.fireHand.filter((fc) => fc.targetId === b.id && !fireIntentBeaten(fc));
+  const beats = card.kind === 'foam' ? intents.length : (after === 0 ? intents.length : 0);
+  const role = card.kind === 'foam' ? 'SAFE' : 'FOCUSED';
+  return `${card.name} ${role} on ${b.name}: fire ${b.fire} → ${after}${beats ? ` · BEATS ${beats} Fire Deck intent${beats > 1 ? 's' : ''}!` : ''}${card.kind === 'foam' ? ' + SHIELD (slick: no evac this turn)' : ' (can finish → Perfect Rescue)'}`;
 }
 
-function douseBuilding(state, building, amount, events) {
+function douseBuilding(state, building, amount, events, floor = 0) {
   if (building.collapsed || building.evacuated || building.fire === 0) return 0;
   const before = building.fire;
-  building.fire = Math.max(0, building.fire - amount);
+  // RAIN floor=1: wide but weak, it leaves a 1-fire ember it can never finish
+  building.fire = Math.max(Math.min(floor, before), building.fire - amount);
   const removed = before - building.fire;
   state.score += removed * 20;
   events.push({ type: 'douse', buildingId: building.id, amount: removed });
@@ -168,20 +214,23 @@ export function playCard(state, handIndex, targetId) {
   if (!card || state.screen !== 'playing') return { ok: false, reason: 'No card selected', events };
   if (card.cost > state.energy) return { ok: false, reason: `Not enough energy for ${card.name}`, events };
   const targets = validTargets(state, card);
-  const needsTarget = card.kind !== 'rain' && card.kind !== 'foamAll';
+  const needsTarget = card.kind !== 'rain' && card.kind !== 'foamAll' && card.kind !== 'hydrant';
   if (needsTarget && !targets.includes(targetId)) {
     const b = state.buildings[targetId];
     let reason = 'Invalid target';
     if (b && (card.kind === 'evacuate' || card.kind === 'evacuateDraw') && b.fire > 0)
       reason = `${b.name} still burns — douse to 0 before evacuating`;
+    else if (b && (card.kind === 'evacuate' || card.kind === 'evacuateDraw') && b.slick)
+      reason = `${b.name} is slick with foam — rinse with WATER or wait a turn`;
     else if (b && b.fire === 0) reason = `${b.name} has no fire to douse`;
     return { ok: false, reason, events };
   }
-  if (!needsTarget && targets.length === 0) return { ok: false, reason: 'No building is burning', events };
+  if (!needsTarget && targets.length === 0)
+    return { ok: false, reason: card.kind === 'rain' ? 'RAIN cannot finish a 1-fire ember — use WATER/FOAM' : 'No building is burning', events };
 
   state.energy -= card.cost;
   state.hand.splice(handIndex, 1);
-  state.discard.push(card);
+  if (card.kind !== 'hydrant') state.discard.push(card); // once per run: never reshuffles back
   state.stats.cardsPlayed++;
   // named cross-suit combos: FOAM then WATER = STEAM BURST (+1 douse),
   // RAIN then EVACUATE = RAINBOW RESCUE (+50 on the evacuation)
@@ -205,10 +254,28 @@ export function playCard(state, handIndex, targetId) {
     events.push({ type: 'steamBurst', buildingId: building.id });
     pushLog(state, 'STEAM BURST! Foam + Water douses +1 extra (+25)', 'perfect');
   }
-  if (card.kind === 'douse') douseBuilding(state, building, card.value + (steamBurst ? 1 : 0), events);
-  else if (card.kind === 'foam') { douseBuilding(state, building, card.value, events); building.shield = true; events.push({ type: 'shield', buildingId: building.id }); }
-  else if (card.kind === 'rain') for (const b of state.buildings) douseBuilding(state, b, card.value, events);
-  else if (card.kind === 'foamAll') for (const b of state.buildings) { douseBuilding(state, b, card.value, events); if (!b.collapsed && !b.evacuated) b.shield = true; }
+  if (card.kind === 'douse') {
+    douseBuilding(state, building, card.value + (steamBurst ? 1 : 0), events);
+    if (building.slick) { building.slick = false; pushLog(state, `WATER rinses foam off ${building.name} — ladder open`, 'good'); }
+  } else if (card.kind === 'foam') {
+    douseBuilding(state, building, card.value, events);
+    building.shield = true; building.slick = true;
+    events.push({ type: 'shield', buildingId: building.id });
+  } else if (card.kind === 'rain') {
+    for (const b of state.buildings) douseBuilding(state, b, card.value, events, 1);
+    pushLog(state, 'RAIN leaves 1 ember on each roof — finish with WATER/FOAM', 'info');
+  } else if (card.kind === 'hydrant') {
+    state.hydrantUsed = true;
+    for (const b of state.buildings) { douseBuilding(state, b, card.value, events); b.slick = false; }
+    state.banner = { text: '⭐ GOLDEN HYDRANT! -2 ALL ⭐', until: Date.now() + 2200 };
+    events.push({ type: 'hydrant' });
+    pushLog(state, '⭐ GOLDEN HYDRANT unleashed — every roof -2 fire!', 'perfect');
+  } else if (card.kind === 'foamAll') {
+    for (const b of state.buildings) {
+      douseBuilding(state, b, card.value, events);
+      if (!b.collapsed && !b.evacuated) { b.shield = true; b.slick = true; }
+    }
+  }
   else if (card.kind === 'evacuate' || card.kind === 'evacuateDraw') {
     const rescued = building.citizensLeft;
     building.citizensLeft = 0;
@@ -224,11 +291,22 @@ export function playCard(state, handIndex, targetId) {
       pushLog(state, 'RAINBOW RESCUE! Rain + Evacuate bonus +50', 'perfect');
     }
     if (state.extinguishedThisTurn.includes(building.id)) {
-      state.score += 150;
+      // RESCUE CHAIN: Perfect Rescues on consecutive turns multiply the bonus
+      state.rescueChain = (state.turn - state.lastPerfectTurn <= 1) ? state.rescueChain + 1 : 1;
+      state.lastPerfectTurn = state.turn;
+      state.bestChain = Math.max(state.bestChain, state.rescueChain);
+      const chainBonus = 150 * state.rescueChain;
+      state.score += chainBonus;
       state.perfectRescues++;
-      state.banner = { text: 'PERFECT RESCUE +150', until: Date.now() + 2200 };
-      events.push({ type: 'perfect', buildingId: building.id });
-      pushLog(state, 'PERFECT RESCUE +150!', 'perfect');
+      state.banner = {
+        text: state.rescueChain >= 2
+          ? `⛓ RESCUE CHAIN x${state.rescueChain} +${chainBonus}`
+          : 'PERFECT RESCUE +150',
+        until: Date.now() + 2400,
+      };
+      events.push({ type: 'perfect', buildingId: building.id, chain: state.rescueChain, bonus: chainBonus });
+      pushLog(state, state.rescueChain >= 2
+        ? `⛓ RESCUE CHAIN x${state.rescueChain} +${chainBonus}!` : 'PERFECT RESCUE +150!', 'perfect');
     }
     if (card.kind === 'evacuateDraw') drawCards(state, 2);
   }
@@ -242,15 +320,23 @@ export function endTurn(state) {
   const events = [];
   if (state.screen !== 'playing') return { ok: false, events };
   pushLog(state, `— FIRE PHASE (turn ${state.turn}) —`, 'fire');
+  refreshFireCounters(state);
+  const beatenCount = state.fireHand.filter(fireIntentBeaten).length;
 
   for (const fc of state.fireHand) {
     const def = FIRE_CARDS[fc.kind];
     const b = state.buildings[fc.targetId];
     if (!b || b.collapsed || b.evacuated) continue;
     if (fc.kind === 'smoke') {
-      state.energyPenalty += 1;
-      pushLog(state, `SMOKE chokes the hose: -1 energy next turn`, 'fire');
-      events.push({ type: 'smoke' });
+      if (fc.blocked) {
+        state.stats.countered++; state.score += 30;
+        pushLog(state, 'SMOKE filtered by foam shield +30', 'good');
+        events.push({ type: 'countered', buildingId: b.id, kind: fc.kind });
+      } else {
+        state.energyPenalty += 1;
+        pushLog(state, `SMOKE chokes the hose: -1 energy next turn`, 'fire');
+        events.push({ type: 'smoke' });
+      }
       continue;
     }
     if (fc.kind === 'heatwave') {
@@ -273,10 +359,26 @@ export function endTurn(state) {
       continue;
     }
     if (fc.kind === 'gust') {
-      if (b.fire === 0) { pushLog(state, `GUST from ${b.name} fizzles — no flames to spread`, 'good'); continue; }
+      if (b.fire === 0) {
+        state.stats.countered++; state.score += 30;
+        pushLog(state, `GUST from ${b.name} COUNTERED — no flames to spread +30`, 'good');
+        continue;
+      }
+      if (b.shield) {
+        state.stats.countered++; state.score += 30;
+        pushLog(state, `FOAM SHIELD holds the GUST on ${b.name} +30`, 'good');
+        events.push({ type: 'countered', buildingId: b.id, kind: fc.kind });
+        continue;
+      }
       const neighbour = state.buildings.find((x) => x.id !== b.id && !x.collapsed && !x.evacuated && Math.abs(x.id - b.id) === 1)
         || state.buildings.find((x) => x.id !== b.id && !x.collapsed && !x.evacuated);
       if (neighbour) addFire(state, neighbour, 1, `GUST spreads fire to ${neighbour.name}`, events);
+      continue;
+    }
+    if (b.shield) {
+      state.stats.countered++; state.score += 30;
+      pushLog(state, `FOAM SHIELD blocks ${def.name} on ${b.name} +30`, 'good');
+      events.push({ type: 'countered', buildingId: b.id, kind: fc.kind });
       continue;
     }
     addFire(state, b, def.value, `${def.name} hits ${b.name} +${def.value} fire`, events);
@@ -290,9 +392,15 @@ export function endTurn(state) {
     }
   }
 
+  if (state.storm && beatenCount >= 2) {
+    state.stats.stormHeld++;
+    state.score += 100;
+    pushLog(state, `🌪 STORM HELD — beat ${beatenCount} intents +100`, 'perfect');
+    events.push({ type: 'stormHeld', beaten: beatenCount });
+  }
   // flames grow, shields block, max fire eats integrity
   for (const b of state.buildings) {
-    if (b.collapsed || b.evacuated || b.fire === 0) continue;
+    if (b.collapsed || b.evacuated || b.fire === 0) { b.shield = false; b.slick = false; continue; }
     if (b.shield) {
       pushLog(state, `FOAM SHIELD blocks ${b.name} fire growth`, 'good');
       events.push({ type: 'shieldBlock', buildingId: b.id });
@@ -307,7 +415,7 @@ export function endTurn(state) {
       events.push({ type: 'integrity', buildingId: b.id });
       if (b.integrity <= 0) collapseBuilding(state, b, events);
     }
-    b.shield = false;
+    b.shield = false; b.slick = false;
   }
 
   if (checkMissionEnd(state, events)) return { ok: true, events };

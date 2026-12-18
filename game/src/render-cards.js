@@ -4,10 +4,10 @@ import { SUITS, FIRE_CARDS } from './cards.js';
 import { currentMission, citizensRemaining, LOSS_LIMIT } from './state.js';
 import { NAVY, panel, roundRect, text, outlinedText, drawHeart, drawFlame } from './render-city.js';
 
-export const HAND_Y = 540, CARD_W = 148, CARD_H = 160;
-export const HAND_CENTERS = [324, 482, 640, 798, 956];
-export const FIRE_Y = 92, FIRE_W = 152, FIRE_H = 82;
-export const FIRE_CENTERS = [486, 640, 794];
+export const HAND_Y = 540, CARD_W = 156, CARD_H = 164;
+export const HAND_CENTERS = [312, 476, 640, 804, 968];
+export const FIRE_Y = 92, FIRE_W = 170, FIRE_H = 98;
+export const FIRE_CENTERS = [452, 640, 828];
 export const END_TURN_BTN = { x: 1104, y: 548, w: 156, h: 64 };
 export const HELP_BTN = { x: 1104, y: 624, w: 74, h: 40 };
 export const RESTART_BTN = { x: 1186, y: 624, w: 74, h: 40 };
@@ -58,11 +58,19 @@ export function drawSuitShape(ctx, suit, x, y, size) {
 }
 
 function valueLabel(card) {
+  if (card.kind === 'hydrant') return '⭐ -2 ALL ⭐';
   if (card.kind === 'evacuate' || card.kind === 'evacuateDraw') return 'SAVE ALL';
-  if (card.kind === 'rain') return `-${card.value} ALL 🔥`;
+  if (card.kind === 'rain') return `-${card.value} ALL · EMBER`;
   if (card.kind === 'foam') return `-${card.value} 🔥 +🛡`;
   if (card.kind === 'foamAll') return `-${card.value} ALL +🛡`;
-  return `-${card.value} 🔥`;
+  return `-${card.value} 🔥 FINISH`;
+}
+function roleTag(card) {
+  if (card.kind === 'hydrant') return '⭐ ONCE PER RUN';
+  if (card.suit === 'water') return 'FOCUSED';
+  if (card.suit === 'foam') return 'SAFE · SHIELD';
+  if (card.suit === 'rain') return 'WIDE · EMBER';
+  return 'RESCUE';
 }
 
 // Shrink a font size until the string fits maxW, so card text never
@@ -81,7 +89,10 @@ export function drawPlayerCard(ctx, card, cx, cy, w = CARD_W, h = CARD_H, opts =
   if (opts.glow) {
     ctx.shadowColor = '#ffd54f'; ctx.shadowBlur = 26;
   }
-  panel(ctx, x, y, w, h, opts.dim ? '#cfd8dc' : '#ffffff', opts.glow ? '#ffd54f' : NAVY, opts.glow ? 5 : 3.5, 14);
+  const isHydrant = card.kind === 'hydrant';
+  if (isHydrant && !opts.dim) { ctx.shadowColor = '#ffb300'; ctx.shadowBlur = 24; }
+  panel(ctx, x, y, w, h, opts.dim ? '#cfd8dc' : isHydrant ? '#fff8e1' : '#ffffff',
+    opts.glow || isHydrant ? '#ffb300' : NAVY, opts.glow || isHydrant ? 5 : 3.5, 14);
   ctx.shadowBlur = 0;
   // suit header band; label fitted between the cost orb (left) and the
   // key-number badge (right) so EVACUATE always reads in full
@@ -91,21 +102,26 @@ export function drawPlayerCard(ctx, card, cx, cy, w = CARD_W, h = CARD_H, opts =
   text(ctx, `${s.name}`, cx + w * 0.045, y + h * 0.11, suitSize, '#ffffff');
   // big suit art on tinted field
   ctx.fillStyle = s.light;
-  roundRect(ctx, x + 10, y + h * 0.24, w - 20, h * 0.29, 10); ctx.fill();
+  roundRect(ctx, x + 10, y + h * 0.235, w - 20, h * 0.25, 10); ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(22,35,63,0.35)'; ctx.stroke();
-  drawSuitShape(ctx, card.suit, cx, y + h * 0.385, w * 0.175);
+  drawSuitShape(ctx, card.suit, cx, y + h * 0.36, w * 0.16);
   // name and value pill, with a clear gap between them at every card size
   const nameSize = fitSize(ctx, card.name, Math.min(17.5, w * 0.12), w - 14);
-  text(ctx, card.name, cx, y + h * 0.585, nameSize, NAVY);
-  panel(ctx, cx - w * 0.35, y + h * 0.66, w * 0.7, h * 0.115, s.dark, NAVY, 2, 9);
-  const valueSize = fitSize(ctx, valueLabel(card), Math.min(16.5, w * 0.115), w * 0.64);
-  text(ctx, valueLabel(card), cx, y + h * 0.7175, valueSize, '#ffffff');
-  // rules text, clear of the pill above and the rarity stripe below
+  text(ctx, card.name, cx, y + h * 0.545, nameSize, NAVY);
+  panel(ctx, cx - w * 0.36, y + h * 0.595, w * 0.72, h * 0.11, s.dark, NAVY, 2, 9);
+  const valueSize = fitSize(ctx, valueLabel(card), Math.min(16.5, w * 0.115), w * 0.66);
+  text(ctx, valueLabel(card), cx, y + h * 0.65, valueSize, '#ffffff');
+  // rules text, clear of the pill above and the role tag below
   const lines = card.text.split('\n');
   lines.forEach((line, i) => {
     const lineSize = fitSize(ctx, line, Math.min(12.5, w * 0.088), w - 12, 700);
-    text(ctx, line, cx, y + h * (0.83 + i * 0.055), lineSize, '#37474f', 'center', 700);
+    text(ctx, line, cx, y + h * (0.745 + i * 0.052), lineSize, '#263238', 'center', 700);
   });
+  // role tag: the trade-off in two words, readable at thumbnail size
+  const tag = roleTag(card);
+  const tagSize = fitSize(ctx, tag, 11.5, w * 0.62);
+  panel(ctx, cx - w * 0.34, y + h * 0.865, w * 0.68, h * 0.075, s.light, s.dark, 1.8, 7);
+  text(ctx, tag, cx, y + h * 0.903, tagSize, s.dark);
   // cost orb, inside the top-left corner so fanned cards never collide
   ctx.fillStyle = opts.unaffordable ? '#90a4ae' : '#ffd54f';
   ctx.beginPath(); ctx.arc(x + w * 0.14, y + h * 0.115, w * 0.125, 0, Math.PI * 2); ctx.fill();
@@ -119,43 +135,56 @@ export function drawPlayerCard(ctx, card, cx, cy, w = CARD_W, h = CARD_H, opts =
   ctx.restore();
 }
 
-export function drawFireCard(ctx, fireCard, cx, cy, time) {
+export function drawFireCard(ctx, fireCard, cx, cy, time, w = FIRE_W) {
   const def = FIRE_CARDS[fireCard.kind];
-  const x = cx - FIRE_W / 2, y = cy - FIRE_H / 2;
-  panel(ctx, x, y, FIRE_W, FIRE_H, fireCard.countered ? '#546e7a' : '#3e2723', fireCard.countered ? '#69f0ae' : '#ff7043', 3.5, 12);
+  const beaten = fireCard.countered || fireCard.blocked;
+  const x = cx - w / 2, y = cy - FIRE_H / 2;
+  panel(ctx, x, y, w, FIRE_H, beaten ? '#37474f' : '#3e2723', beaten ? '#69f0ae' : '#ff7043', 3.5, 12);
   ctx.fillStyle = def.color;
-  roundRect(ctx, x + 5, y + 5, FIRE_W - 10, 26, 8); ctx.fill();
-  if (def.icon === 'flame' || def.icon === 'spark') drawFlame(ctx, x + 24, y + 27, 15, time, cx);
-  else text(ctx, def.icon === 'wind' ? '💨' : '🌫', x + 24, y + 19, 19, '#ffffff');
-  text(ctx, def.name, cx + 12, y + 19, 19, '#ffffff');
-  if (fireCard.kind === 'smoke') {
-    text(ctx, '-1 ⚡ ENERGY', cx, y + 48, 16, '#ffccbc');
-    text(ctx, 'next turn', cx, y + 68, 13, '#ffe0b2', 'center', 700);
-  } else {
-    text(ctx, `→ ${fireCard.targetName}`, cx, y + 47, 16, '#ffe082');
-    text(ctx, def.text.replace('\n', ' '), cx, y + 67, 13.5, '#ffccbc', 'center', 700);
-  }
-  if (fireCard.countered) {
+  roundRect(ctx, x + 5, y + 5, w - 10, 28, 8); ctx.fill();
+  if (def.icon === 'flame' || def.icon === 'spark') drawFlame(ctx, x + 24, y + 29, 15, time, cx);
+  else text(ctx, def.icon === 'wind' ? '💨' : '🌫', x + 24, y + 20, 19, '#ffffff');
+  const nameSize = fitSize(ctx, def.name, 20, w - 52);
+  text(ctx, def.name, cx + 13, y + 20, nameSize, '#ffffff');
+  if (beaten) {
+    // stamp replaces the threat lines instead of covering them
     ctx.save();
-    ctx.translate(cx, cy); ctx.rotate(-0.14);
-    panel(ctx, -62, -15, 124, 30, '#2e7d32', '#ffffff', 2.5, 8);
-    text(ctx, '✓ COUNTERED', 0, 1, 16, '#ffffff');
+    ctx.translate(cx, y + 58); ctx.rotate(-0.08);
+    panel(ctx, -62, -14, 124, 28, fireCard.blocked ? '#0a6e52' : '#2e7d32', '#ffffff', 2.5, 8);
+    text(ctx, fireCard.blocked ? '🛡 BLOCKED' : '✓ COUNTERED', 0, 1, 15.5, '#ffffff');
     ctx.restore();
+  } else if (fireCard.kind === 'smoke') {
+    text(ctx, '-1 ⚡ ENERGY', cx, y + 50, 17, '#ffccbc');
+    text(ctx, 'next turn', cx, y + 69, 13.5, '#ffe0b2', 'center', 700);
+  } else {
+    const targetSize = fitSize(ctx, `→ ${fireCard.targetName}`, 18, w - 14);
+    text(ctx, `→ ${fireCard.targetName}`, cx, y + 50, targetSize, '#ffe082');
+    text(ctx, def.text.replace('\n', ' '), cx, y + 69, 14, '#ffccbc', 'center', 700);
   }
+  // the counterplay, printed on the intent itself — no guessing
+  const hint = fireCard.counterHint || '';
+  const hintSize = fitSize(ctx, hint, 12.5, w - 12, 700);
+  text(ctx, hint, cx, y + 87, hintSize, beaten ? '#69f0ae' : '#80cbc4', 'center', 700);
 }
 
 export function drawFireHand(ctx, state, time) {
-  panel(ctx, 392, 56, 496, 122, 'rgba(22,20,40,0.88)', '#ff7043', 3, 16);
-  text(ctx, '🔥 FIRE DECK — OPPONENT HAND (resolves at end of turn)', 640, 72, 14.5, '#ffab91');
+  const n = state.fireHand.length;
+  const panelW = n > 3 ? 760 : 596;
+  panel(ctx, 640 - panelW / 2, 54, panelW, 140, 'rgba(22,20,40,0.9)', state.storm ? '#ff1744' : '#ff7043', state.storm ? 4.5 : 3, 16);
+  text(ctx, state.storm
+    ? '🌪 FIRE STORM — OPPONENT HAND: choose what to save!'
+    : '🔥 FIRE DECK — OPPONENT HAND (resolves at end of turn)', 640, 71, 15.5, state.storm ? '#ff8a80' : '#ffab91');
+  const cardW = n > 3 ? 140 : FIRE_W;
+  const gap = cardW + 14;
   state.fireHand.forEach((fc, i) => {
-    const cx = state.fireHand.length === 2 ? [558, 722][i] : FIRE_CENTERS[i];
-    drawFireCard(ctx, fc, cx, 128, time);
+    const cx = 640 + (i - (n - 1) / 2) * gap;
+    drawFireCard(ctx, fc, cx, 137, time, cardW);
   });
-  if (state.fireHand.length === 0) text(ctx, 'Fire Deck is empty — breathe!', 640, 128, 17, '#ffe0b2');
+  if (n === 0) text(ctx, 'Fire Deck is empty — breathe!', 640, 137, 17, '#ffe0b2');
 }
 
 export function drawPlayerHand(ctx, state, ui, time) {
-  panel(ctx, 232, 532, 816, 180, 'rgba(22,35,63,0.55)', 'rgba(255,255,255,0.35)', 2, 18);
+  panel(ctx, 224, 530, 832, 182, 'rgba(22,35,63,0.55)', 'rgba(255,255,255,0.35)', 2, 18);
   const order = state.hand.map((_, i) => i).sort((a, b) => (a === ui.selected ? 1 : 0) - (b === ui.selected ? 1 : 0));
   for (const i of order) {
     const card = state.hand[i];
@@ -204,13 +233,16 @@ export function drawLeftHud(ctx, state) {
   hudRow(ctx, '💔 LOST', `${state.lost} / ${LOSS_LIMIT}`, 26, 264, 144, state.lost >= 3 ? '#ff8a80' : '#ffffff');
   hudRow(ctx, '👥 INSIDE', String(citizensRemaining(state)), 26, 294, 144);
   hudRow(ctx, '🏆 PERFECT', String(state.perfectRescues), 26, 324, 144, '#ffe082');
-  ctx.beginPath(); ctx.moveTo(26, 346); ctx.lineTo(170, 346); ctx.stroke();
-  text(ctx, '⚡ ENERGY', 98, 368, 14, '#b0bec5', 'center', 700);
+  // RESCUE CHAIN meter: consecutive-turn Perfect Rescues multiply
+  const chain = state.rescueChain || 0;
+  panel(ctx, 24, 338, 148, 26, chain >= 2 ? '#ffb300' : 'rgba(255,255,255,0.12)', chain >= 2 ? '#ffffff' : 'rgba(255,255,255,0.3)', 2, 9);
+  text(ctx, chain >= 1 ? `⛓ CHAIN x${chain} · next +${150 * (chain + 1)}` : '⛓ CHAIN — perfect!', 98, 352, 13, chain >= 2 ? NAVY : '#ffe082');
+  text(ctx, state.storm ? '🌪 FIRE STORM · ⚡ ENERGY' : '⚡ ENERGY', 98, 380, 13.5, state.storm ? '#ff8a80' : '#b0bec5', 'center', 700);
   for (let i = 0; i < 3; i++) {
     ctx.fillStyle = i < state.energy ? '#ffd54f' : '#37474f';
-    ctx.beginPath(); ctx.arc(66 + i * 32, 396, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(66 + i * 32, 404, 12, 0, Math.PI * 2); ctx.fill();
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    if (i < state.energy) text(ctx, '⚡', 66 + i * 32, 397, 14, NAVY);
+    if (i < state.energy) text(ctx, '⚡', 66 + i * 32, 405, 13, NAVY);
   }
   hudRow(ctx, '🕐 TURN', `${state.turn} / ${mission.turns}`, 26, 432, 144, state.turn >= mission.turns ? '#ff8a80' : '#ffffff');
   hudRow(ctx, '🂠 DECK', String(state.deck.length), 26, 462, 144);
@@ -223,15 +255,15 @@ export function drawLeftHud(ctx, state) {
 export function drawRightHud(ctx, state, ui) {
   panel(ctx, 1094, 54, 176, 472, 'rgba(18,28,52,0.94)', '#4fc3f7', 3, 16);
   text(ctx, '🎯 PREVIEW', 1182, 80, 16, '#4fc3f7');
-  const preview = ui.preview || 'Select a card to\nsee what it does.\n\nDouse fire to 0,\nthen EVACUATE!\n\nSame turn = \nPERFECT RESCUE\n+150 ⭐';
-  wrapText(ctx, preview, 1182, 104, 152, 16.5, '#ffffff', 15);
+  const preview = ui.preview || 'Pick a card.\n\nWATER finishes.\nFOAM shields.\nRAIN is wide\nbut leaves ember.\n\nBeat the Fire\nDeck intent!';
+  wrapText(ctx, preview, 1182, 106, 154, 19, '#ffffff', 16);
   ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(1110, 252); ctx.lineTo(1254, 252); ctx.stroke();
-  text(ctx, '📜 RESCUE LOG', 1182, 272, 15, '#ffe082');
-  state.log.slice(0, 6).forEach((entry, i) => {
+  ctx.beginPath(); ctx.moveTo(1110, 268); ctx.lineTo(1254, 268); ctx.stroke();
+  text(ctx, '📜 RESCUE LOG', 1182, 288, 15, '#ffe082');
+  state.log.slice(0, 5).forEach((entry, i) => {
     const color = entry.kind === 'good' ? '#69f0ae' : entry.kind === 'perfect' ? '#ffd54f'
       : entry.kind === 'bad' ? '#ff8a80' : entry.kind === 'fire' ? '#ffab91' : '#cfd8dc';
-    wrapText(ctx, entry.text, 1182, 292 + i * 36, 154, 14, color, 12.5, 2);
+    wrapText(ctx, entry.text, 1182, 310 + i * 42, 154, 15, color, 13, 2);
   });
 }
 
@@ -262,7 +294,7 @@ export function drawBottomPanels(ctx, state, ui) {
     : state.lastSuit === 'rain' ? 'EVACUATE next =' : 'STEAM: FOAM then WATER', 98, 664, 11.5, '#ffe082', 'center', 700);
   text(ctx, state.lastSuit === 'foam' ? 'STEAM BURST!'
     : state.lastSuit === 'rain' ? 'RAINBOW +50' : 'RAINBOW: RAIN then EVAC', 98, 680, 11.5, '#ffe082', 'center', 700);
-  text(ctx, `${state.deck.length + state.hand.length + state.discard.length}-card deck · hand keys 1-5`, 98, 692, 12, '#90a4ae', 'center', 700);
+  text(ctx, state.hydrantUsed ? '⭐ Hydrant spent' : '⭐ Golden Hydrant ready', 98, 692, 12.5, state.hydrantUsed ? '#78909c' : '#ffd54f', 'center', 700);
   // end turn + buttons bottom-right
   const b = END_TURN_BTN;
   panel(ctx, b.x, b.y, b.w, b.h, ui.hoverButton === 'end' ? '#ff7043' : '#e64a19', '#ffffff', 3.5, 16);

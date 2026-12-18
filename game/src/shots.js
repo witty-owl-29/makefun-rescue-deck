@@ -7,11 +7,11 @@ function handCard(suit, name, value, cost, kind, rarity, text) {
   return { id: `shot-${name}`, suit, name, value, cost, kind, rarity, text };
 }
 const COVER_HAND = [
-  handCard('water', 'FIRE CANNON', 3, 2, 'douse', 'rare', 'Douse 3 fire\non one building'),
-  handCard('foam', 'FOAM BLAST', 1, 1, 'foam', 'common', 'Douse 1 + SHIELD\nblocks fire growth'),
-  handCard('rain', 'RAIN SHOWER', 1, 2, 'rain', 'common', 'Douse 1 fire\non ALL buildings'),
+  handCard('water', 'FIRE CANNON', 3, 2, 'douse', 'rare', 'FOCUSED: -3 fire\none building, can finish'),
+  handCard('foam', 'FOAM BLAST', 1, 1, 'foam', 'common', 'SAFE: -1 + SHIELD\nblocks intent, slick!'),
+  handCard('rain', 'RAIN SHOWER', 1, 2, 'rain', 'common', 'WIDE: -1 ALL\nleaves 1 ember'),
   handCard('evacuate', 'RESCUE LADDER', 0, 1, 'evacuate', 'common', 'Save ALL citizens\n(fire must be 0)'),
-  handCard('water', 'HOSE JET', 2, 1, 'douse', 'common', 'Douse 2 fire\non one building'),
+  handCard('water', 'GOLDEN HYDRANT', 2, 2, 'hydrant', 'gold', 'ONCE/RUN: -2 ALL\nfinishes + rinses foam'),
 ];
 
 export function applyShot(state, name, ui) {
@@ -19,9 +19,9 @@ export function applyShot(state, name, ui) {
   if (name === 'cover') {
     startRun(state);
     startMission(state, 1); // HARBOR ROW, mid-action
-    state.score = 1240; state.saved = 10; state.lost = 0;
-    state.turn = 3; state.energy = 2; state.combo = 2; state.lastSuit = 'water';
-    state.perfectRescues = 2;
+    state.score = 1540; state.saved = 10; state.lost = 0;
+    state.turn = 3; state.energy = 3; state.combo = 2; state.lastSuit = 'water';
+    state.perfectRescues = 3; state.rescueChain = 2; state.bestChain = 2; state.lastPerfectTurn = 3;
     const [cafe, library, market] = state.buildings;
     cafe.fire = 2; cafe.citizensLeft = 3; cafe.integrity = 3;
     library.fire = 0; library.citizensLeft = 0; library.evacuated = true; // just Perfect-Rescued
@@ -36,13 +36,12 @@ export function applyShot(state, name, ui) {
     ];
     refreshFireCounters(state);
     state.log = [
-      { text: 'PERFECT RESCUE +150!', kind: 'perfect' },
+      { text: '⛓ RESCUE CHAIN x2 +300!', kind: 'perfect' },
       { text: '3 citizens saved from LIBRARY +300', kind: 'good' },
-      { text: 'LIBRARY fire OUT! Evacuate now', kind: 'good' },
-      { text: 'STEAM BURST! Foam + Water +1 douse', kind: 'perfect' },
-      { text: 'BLAZE telegraphed on CAFE', kind: 'fire' },
+      { text: 'FOAM SHIELD blocks GUST + SMOKE', kind: 'good' },
+      { text: 'BLAZE → CAFE: counter it!', kind: 'fire' },
     ];
-    state.banner = { text: 'PERFECT RESCUE +150', until: Date.now() + 60000 };
+    state.banner = { text: '⛓ RESCUE CHAIN x2 +300', until: Date.now() + 60000 };
     ui.selected = 0; ui.hoverTarget = 0;
     ui.preview = previewPlay(state, state.hand[0], 0);
     ui.waterArc = { buildingId: 0, until: Date.now() + 60000 };
@@ -51,9 +50,9 @@ export function applyShot(state, name, ui) {
   if (name === 'win') {
     startRun(state);
     state.screen = 'win';
-    state.score = 6850; state.saved = 54; state.lost = 1;
-    state.perfectRescues = 9; state.bestCombo = 5;
-    state.stats = { cardsPlayed: 64, countered: 11, citizensSaved: 54 };
+    state.score = 7450; state.saved = 54; state.lost = 1;
+    state.perfectRescues = 9; state.bestCombo = 5; state.bestChain = 3; state.rescueChain = 3;
+    state.stats = { cardsPlayed: 64, countered: 14, citizensSaved: 54, stormHeld: 3 };
     return true;
   }
   if (name === 'loss') {
