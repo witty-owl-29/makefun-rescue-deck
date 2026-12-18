@@ -364,8 +364,40 @@ export function drawRobot(ctx, x, y, s = 1, time = 0, aimAngle = -0.7, celebrati
   return { x: x + (52 + Math.cos(aimAngle) * 88) * s, y: y + bob + (-122 + Math.sin(aimAngle) * 88) * s };
 }
 
+function drawBackdropHouse(ctx, x, baseY, w, h, color, roof) {
+  panel(ctx, x, baseY - h, w, h, color, NAVY, 2.5, 7);
+  ctx.fillStyle = roof;
+  ctx.beginPath();
+  ctx.moveTo(x - 5, baseY - h + 5); ctx.lineTo(x + w / 2, baseY - h - 24); ctx.lineTo(x + w + 5, baseY - h + 5);
+  ctx.closePath(); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = NAVY; ctx.stroke();
+  ctx.fillStyle = '#fff9c4';
+  for (let r = 0; r < Math.floor(h / 34); r++) for (let c = 0; c < 2; c++)
+    ctx.fillRect(x + 10 + c * (w / 2), baseY - h + 14 + r * 34, 13, 16);
+}
+
 export function drawCity(ctx, state, time, ui) {
   drawIsland(ctx);
+  // lived-in backdrop: neighbour houses in the gaps, bunting, bushes, puddles
+  drawBackdropHouse(ctx, 462, 452, 62, 118, '#ffe0b2', '#6d4c41');
+  drawBackdropHouse(ctx, 756, 452, 62, 132, '#c5cae9', '#3949ab');
+  drawBackdropHouse(ctx, 206, 452, 40, 92, '#f8bbd0', '#ad1457');
+  drawBackdropHouse(ctx, 1038, 452, 40, 100, '#b2dfdb', '#00695c');
+  const flagColors = ['#ef5350', '#ffd54f', '#42a5f5', '#66bb6a', '#ab47bc'];
+  ctx.strokeStyle = 'rgba(22,35,63,0.65)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(216, 196); ctx.quadraticCurveTo(640, 150, 1064, 196); ctx.stroke();
+  for (let i = 0; i < 21; i++) {
+    const t = i / 20, fx = 216 + t * 848, fy = 196 - Math.sin(t * Math.PI) * 40 + Math.sin(time / 500 + i) * 2;
+    ctx.fillStyle = flagColors[i % flagColors.length];
+    ctx.beginPath(); ctx.moveTo(fx - 8, fy); ctx.lineTo(fx + 8, fy); ctx.lineTo(fx, fy + 17); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#2e7d32';
+  for (const bx of [232, 486, 794, 1052]) {
+    ctx.beginPath(); ctx.arc(bx, 448, 17, 0, Math.PI * 2); ctx.arc(bx + 20, 452, 13, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(79,195,247,0.55)';
+  for (const [px, py] of [[300, 522], [560, 530], [880, 524]]) {
+    ctx.beginPath(); ctx.ellipse(px, py, 34, 7, 0, 0, Math.PI * 2); ctx.fill();
+  }
   drawTree(ctx, 238, 452, 0.95); drawTree(ctx, 1046, 452, 0.95);
   drawTree(ctx, 496, 446, 0.8); drawTree(ctx, 784, 446, 0.8);
   drawLamp(ctx, 266, 512); drawLamp(ctx, 1014, 512);

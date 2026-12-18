@@ -240,7 +240,7 @@ function frame(now) {
     const aimId = ui.hoverTarget >= 0 ? ui.hoverTarget : (displayTargetIds()[0] ?? 1);
     const aimPoint = buildingTop(aimId);
     const aimAngle = Math.atan2(aimPoint.y - 410, aimPoint.x - 736);
-    const nozzle = drawRobot(ctx, 692, 524, 0.84, now, aimAngle, false);
+    const nozzle = drawRobot(ctx, 692, 526, 0.92, now, aimAngle, false);
     drawWaterArc(nozzle, now);
     drawParticles();
     drawFireHand(ctx, state, now);

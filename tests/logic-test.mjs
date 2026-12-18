@@ -9,11 +9,11 @@ function check(name, cond, detail = '') {
 }
 const mk = (suit, name, value, cost, kind) => ({ id: name, suit, name, value, cost, kind, rarity: 'common', text: '' });
 
-// 1. Deck composition: exactly 36, four suits
+// 1. Deck composition: exactly 48, four suits
 const deck = buildRescueDeck();
 const bySuit = {};
 for (const c of deck) bySuit[c.suit] = (bySuit[c.suit] || 0) + 1;
-check('deck has 36 cards', deck.length === 36, JSON.stringify(bySuit));
+check('deck has 48 cards', deck.length === 48, JSON.stringify(bySuit));
 check('four suits present', ['water', 'foam', 'rain', 'evacuate'].every((s) => bySuit[s] > 0));
 
 // 2. Perfect Rescue: douse to 0 + evacuate same turn = +150, citizens +100 each
@@ -157,6 +157,59 @@ check('four suits present', ['water', 'foam', 'rain', 'evacuate'].every((s) => b
   check('greedy bot finishes a full run', ['win', 'loss'].includes(s.screen),
     `screen=${s.screen} score=${s.score} saved=${s.saved} lost=${s.lost} mission=${s.missionIndex + 1}`);
   check('score/saved invariants', s.score >= 0 && s.saved >= 0 && s.lost >= 0);
+}
+
+// 11. V2 content: 6 districts, 18 buildings, 55 citizens
+{
+  const { MISSIONS } = await import('../game/src/missions.js');
+  const buildings = MISSIONS.flatMap((m) => m.buildings);
+  const citizens = buildings.reduce((sum, b) => sum + b.citizens, 0);
+  check('6 districts / 18 buildings / 55 citizens',
+    MISSIONS.length === 6 && buildings.length === 18 && citizens === 55,
+    `${MISSIONS.length} districts, ${buildings.length} buildings, ${citizens} citizens`);
+}
+
+// 12. Named combos: FOAM->WATER steam burst (+1 douse), RAIN->EVACUATE rainbow (+50)
+{
+  const s = startRun(createGame(7));
+  s.buildings[0].fire = 3; s.buildings[0].citizensLeft = 2;
+  s.hand = [mk('foam', 'FOAM BLAST', 1, 1, 'foam'), mk('water', 'HOSE JET', 1, 1, 'douse')];
+  s.energy = 3;
+  playCard(s, 0, 0); // fire 3->2 + shield
+  const r = playCard(s, 0, 0); // steam burst: douse 1+1 -> fire 0
+  check('steam burst douses +1 extra', r.ok && s.buildings[0].fire === 0, `fire=${s.buildings[0].fire}`);
+}
+{
+  const s = startRun(createGame(7));
+  s.buildings.forEach((b) => { b.fire = 1; });
+  s.buildings[0].citizensLeft = 2;
+  s.hand = [mk('rain', 'RAIN SHOWER', 1, 2, 'rain'), mk('evacuate', 'RESCUE LADDER', 0, 1, 'evacuate')];
+  s.energy = 3;
+  playCard(s, 0, -1); // all fire -> 0
+  const before = s.score;
+  const r = playCard(s, 0, 0);
+  check('rainbow rescue +50 (plus perfect +150)', r.ok && s.score - before === 200 + 150 + 50,
+    `score delta ${s.score - before}`);
+}
+
+// 13. New Fire Deck cards: backdraft hits neighbours, heatwave countered when nothing burns
+{
+  const s = startRun(createGame(7));
+  s.buildings[0].fire = 0; s.buildings[1].fire = 1; s.buildings[2].fire = 0;
+  s.buildings.forEach((b) => { b.citizensLeft = 2; });
+  s.fireHand = [{ kind: 'backdraft', targetId: 1, targetName: 'HOTEL', countered: false }];
+  endTurn(s);
+  check('backdraft spreads to both neighbours',
+    s.buildings[0].fire >= 1 && s.buildings[2].fire >= 1,
+    `fires=${s.buildings.map((b) => b.fire).join(',')}`);
+}
+{
+  const s = startRun(createGame(7));
+  s.buildings.forEach((b) => { b.fire = 0; b.citizensLeft = 2; });
+  s.fireHand = [{ kind: 'heatwave', targetId: 0, targetName: 'BAKERY', countered: false }];
+  const before = s.score;
+  endTurn(s);
+  check('heatwave countered when nothing burns', s.stats.countered === 1 && s.score - before === 30);
 }
 
 console.log(failures === 0 ? '\nALL TESTS PASS' : `\n${failures} FAILURES`);

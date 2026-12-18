@@ -91,7 +91,9 @@ export function dealFireHand(state) {
   const mission = currentMission(state);
   const kinds = state.missionIndex === 0
     ? ['ember', 'gust', 'ember', 'gust']
-    : ['ember', 'blaze', 'gust', 'smoke', 'spark', 'blaze'];
+    : state.missionIndex < 3
+      ? ['ember', 'blaze', 'gust', 'smoke', 'spark', 'blaze']
+      : ['ember', 'blaze', 'gust', 'smoke', 'spark', 'backdraft', 'heatwave', 'blaze'];
   state.fireHand = [];
   const alive = state.buildings.filter((b) => !b.collapsed && !b.evacuated);
   for (let i = 0; i < mission.fireCards; i++) {
@@ -108,7 +110,9 @@ export function refreshFireCounters(state) {
   for (const fc of state.fireHand) {
     const b = state.buildings[fc.targetId];
     fc.countered = !!b && fc.kind !== 'smoke' && (b.collapsed || b.evacuated ||
-      ((fc.kind === 'ember' || fc.kind === 'blaze' || fc.kind === 'spark' || fc.kind === 'gust') && b.fire === 0));
+      (fc.kind === 'heatwave'
+        ? state.buildings.every((x) => x.collapsed || x.evacuated || x.fire === 0)
+        : b.fire === 0));
     fc.targetName = b ? b.name : '?';
   }
 }
@@ -179,6 +183,11 @@ export function playCard(state, handIndex, targetId) {
   state.hand.splice(handIndex, 1);
   state.discard.push(card);
   state.stats.cardsPlayed++;
+  // named cross-suit combos: FOAM then WATER = STEAM BURST (+1 douse),
+  // RAIN then EVACUATE = RAINBOW RESCUE (+50 on the evacuation)
+  const prevSuit = state.lastSuit;
+  const steamBurst = prevSuit === 'foam' && card.suit === 'water' && card.kind === 'douse';
+  const rainbowRescue = prevSuit === 'rain' && card.suit === 'evacuate';
   // chain combo: consecutive plays of the same suit build a bonus
   state.combo = state.lastSuit === card.suit ? state.combo + 1 : 1;
   state.lastSuit = card.suit;
@@ -191,7 +200,12 @@ export function playCard(state, handIndex, targetId) {
   }
 
   const building = state.buildings[targetId];
-  if (card.kind === 'douse') douseBuilding(state, building, card.value, events);
+  if (steamBurst) {
+    state.score += 25;
+    events.push({ type: 'steamBurst', buildingId: building.id });
+    pushLog(state, 'STEAM BURST! Foam + Water douses +1 extra (+25)', 'perfect');
+  }
+  if (card.kind === 'douse') douseBuilding(state, building, card.value + (steamBurst ? 1 : 0), events);
   else if (card.kind === 'foam') { douseBuilding(state, building, card.value, events); building.shield = true; events.push({ type: 'shield', buildingId: building.id }); }
   else if (card.kind === 'rain') for (const b of state.buildings) douseBuilding(state, b, card.value, events);
   else if (card.kind === 'foamAll') for (const b of state.buildings) { douseBuilding(state, b, card.value, events); if (!b.collapsed && !b.evacuated) b.shield = true; }
@@ -204,6 +218,11 @@ export function playCard(state, handIndex, targetId) {
     state.score += rescued * 100;
     events.push({ type: 'evacuate', buildingId: building.id, count: rescued });
     pushLog(state, `${rescued} citizens saved from ${building.name} +${rescued * 100}`, 'good');
+    if (rainbowRescue) {
+      state.score += 50;
+      events.push({ type: 'rainbowRescue', buildingId: building.id });
+      pushLog(state, 'RAINBOW RESCUE! Rain + Evacuate bonus +50', 'perfect');
+    }
     if (state.extinguishedThisTurn.includes(building.id)) {
       state.score += 150;
       state.perfectRescues++;
@@ -234,7 +253,19 @@ export function endTurn(state) {
       events.push({ type: 'smoke' });
       continue;
     }
-    if ((fc.kind === 'ember' || fc.kind === 'blaze' || fc.kind === 'spark') && b.fire === 0) {
+    if (fc.kind === 'heatwave') {
+      const burning = state.buildings.filter((x) => !x.collapsed && !x.evacuated && x.fire > 0);
+      if (burning.length === 0) {
+        state.stats.countered++;
+        state.score += 30;
+        pushLog(state, 'HEATWAVE COUNTERED (nothing burning) +30', 'good');
+        events.push({ type: 'countered', buildingId: b.id, kind: fc.kind });
+      } else {
+        for (const x of burning) addFire(state, x, 1, `HEATWAVE feeds ${x.name} +1 fire`, events);
+      }
+      continue;
+    }
+    if ((fc.kind === 'ember' || fc.kind === 'blaze' || fc.kind === 'spark' || fc.kind === 'backdraft') && b.fire === 0) {
       state.stats.countered++;
       state.score += 30;
       pushLog(state, `${def.name} on ${b.name} COUNTERED (fire was out) +30`, 'good');
@@ -249,6 +280,10 @@ export function endTurn(state) {
       continue;
     }
     addFire(state, b, def.value, `${def.name} hits ${b.name} +${def.value} fire`, events);
+    if (fc.kind === 'backdraft') {
+      for (const neighbour of state.buildings.filter((x) => Math.abs(x.id - b.id) === 1 && !x.collapsed && !x.evacuated))
+        addFire(state, neighbour, 1, `BACKDRAFT licks ${neighbour.name} +1 fire`, events);
+    }
     if (fc.kind === 'spark') {
       const neighbour = state.buildings.find((x) => x.id !== b.id && !x.collapsed && !x.evacuated);
       if (neighbour) addFire(state, neighbour, 1, `SPARK jumps to ${neighbour.name}`, events);

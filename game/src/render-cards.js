@@ -186,17 +186,17 @@ export function drawLeftHud(ctx, state) {
   const mission = currentMission(state);
   panel(ctx, 10, 54, 176, 472, 'rgba(18,28,52,0.94)', '#ffd54f', 3, 16);
   text(ctx, 'RESCUE DECK', 98, 80, 19, '#ffd54f');
-  // mission map dots
-  for (let i = 0; i < 3; i++) {
-    const cx = 58 + i * 40;
+  // district map dots (6 missions)
+  for (let i = 0; i < 6; i++) {
+    const cx = 34 + i * 26;
     ctx.fillStyle = i < state.missionIndex ? '#66bb6a' : i === state.missionIndex ? '#ffd54f' : '#546e7a';
-    ctx.beginPath(); ctx.arc(cx, 112, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, 112, 11, 0, Math.PI * 2); ctx.fill();
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    text(ctx, i < state.missionIndex ? '✓' : String(i + 1), cx, 113, 14, NAVY);
-    if (i < 2) { ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx + 15, 112); ctx.lineTo(cx + 25, 112); ctx.stroke(); }
+    text(ctx, i < state.missionIndex ? '✓' : String(i + 1), cx, 113, 11.5, NAVY);
+    if (i < 5) { ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx + 12, 112); ctx.lineTo(cx + 14, 112); ctx.stroke(); }
   }
   text(ctx, mission.name.split('·')[1].trim(), 98, 140, 15, '#ffffff');
-  text(ctx, `MISSION ${state.missionIndex + 1} / 3`, 98, 160, 12.5, '#b0bec5', 'center', 700);
+  text(ctx, `DISTRICT ${state.missionIndex + 1} / 6 · 55 CITIZENS`, 98, 160, 12.5, '#b0bec5', 'center', 700);
   ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(26, 180); ctx.lineTo(170, 180); ctx.stroke();
   hudRow(ctx, '⭐ SCORE', String(state.score), 26, 204, 144, '#ffd54f');
@@ -258,6 +258,10 @@ export function drawBottomPanels(ctx, state, ui) {
   outlinedText(ctx, state.combo >= 2 ? `x${state.combo}` : '—', 98, 596, 40, state.combo >= 2 ? '#ffd54f' : '#78909c');
   text(ctx, state.combo >= 2 ? `${state.lastSuit.toUpperCase()} chain!` : 'play same suit\ntwice in a row', 98, 634, 13.5, '#cfd8dc', 'center', 700);
   if (state.combo < 2) text(ctx, 'for bonus points', 98, 654, 13.5, '#cfd8dc', 'center', 700);
+  text(ctx, state.lastSuit === 'foam' ? 'WATER next ='
+    : state.lastSuit === 'rain' ? 'EVACUATE next =' : 'STEAM: FOAM then WATER', 98, 664, 11.5, '#ffe082', 'center', 700);
+  text(ctx, state.lastSuit === 'foam' ? 'STEAM BURST!'
+    : state.lastSuit === 'rain' ? 'RAINBOW +50' : 'RAINBOW: RAIN then EVAC', 98, 680, 11.5, '#ffe082', 'center', 700);
   text(ctx, `${state.deck.length + state.hand.length + state.discard.length}-card deck · hand keys 1-5`, 98, 692, 12, '#90a4ae', 'center', 700);
   // end turn + buttons bottom-right
   const b = END_TURN_BTN;

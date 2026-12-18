@@ -27,7 +27,8 @@ export function applyShot(state, name, ui) {
     library.fire = 0; library.citizensLeft = 0; library.evacuated = true; // just Perfect-Rescued
     market.fire = 1; market.citizensLeft = 2; market.shield = true;
     state.hand = structuredClone(COVER_HAND);
-    state.discard = [structuredClone(COVER_HAND[1])]; // 31 deck + 5 hand + 1 discard = 37 with draft
+    state.deck = state.deck.slice(0, 42);
+    state.discard = [structuredClone(COVER_HAND[1])]; // 42 deck + 5 hand + 1 discard = 48-card deck
     state.fireHand = [
       { kind: 'blaze', targetId: 0, targetName: 'CAFE', countered: false },
       { kind: 'gust', targetId: 2, targetName: 'MARKET', countered: false },
@@ -38,7 +39,7 @@ export function applyShot(state, name, ui) {
       { text: 'PERFECT RESCUE +150!', kind: 'perfect' },
       { text: '3 citizens saved from LIBRARY +300', kind: 'good' },
       { text: 'LIBRARY fire OUT! Evacuate now', kind: 'good' },
-      { text: 'COMBO x2 WATER +20', kind: 'good' },
+      { text: 'STEAM BURST! Foam + Water +1 douse', kind: 'perfect' },
       { text: 'BLAZE telegraphed on CAFE', kind: 'fire' },
     ];
     state.banner = { text: 'PERFECT RESCUE +150', until: Date.now() + 60000 };
@@ -50,16 +51,16 @@ export function applyShot(state, name, ui) {
   if (name === 'win') {
     startRun(state);
     state.screen = 'win';
-    state.score = 3480; state.saved = 23; state.lost = 1;
-    state.perfectRescues = 5; state.bestCombo = 4;
-    state.stats = { cardsPlayed: 38, countered: 6, citizensSaved: 23 };
+    state.score = 6850; state.saved = 54; state.lost = 1;
+    state.perfectRescues = 9; state.bestCombo = 5;
+    state.stats = { cardsPlayed: 64, countered: 11, citizensSaved: 54 };
     return true;
   }
   if (name === 'loss') {
     startRun(state);
-    startMission(state, 2);
+    startMission(state, 4);
     state.screen = 'loss';
-    state.score = 860; state.saved = 9; state.lost = 4;
+    state.score = 2460; state.saved = 31; state.lost = 4;
     state.perfectRescues = 1; state.bestCombo = 2;
     state.stats = { cardsPlayed: 21, countered: 2, citizensSaved: 9 };
     state.message = '4 citizens lost — the city mourns';

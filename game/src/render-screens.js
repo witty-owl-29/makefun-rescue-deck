@@ -54,8 +54,8 @@ export function drawTitleScreen(ctx, state, time, ui) {
   miniCity(ctx, time);
   // title block
   outlinedText(ctx, 'RESCUE DECK', 640, 96, 92, '#ffd54f');
-  panel(ctx, 370, 148, 540, 42, 'rgba(18,28,52,0.92)', '#ffffff', 3, 14);
-  text(ctx, '36 Cards  ·  3 Missions  ·  Perfect Rescue', 640, 170, 22, '#ffffff');
+  panel(ctx, 310, 148, 660, 42, 'rgba(18,28,52,0.92)', '#ffffff', 3, 14);
+  text(ctx, '48 Cards  ·  6 Districts  ·  55 Citizens  ·  Perfect Rescue', 640, 170, 22, '#ffffff');
   text(ctx, 'Play cards. Douse flames. Save the city.', 640, 214, 21, '#ffffff');
   // robot hero centre, fan of the 4 suit cards in front
   drawRobot(ctx, 640, 484, 0.88, time, -0.55, false);
@@ -74,15 +74,14 @@ export function drawTitleScreen(ctx, state, time, ui) {
     text(ctx, title, cx, cy - 16, 18, NAVY);
     sub.split('\n').forEach((line, i) => text(ctx, line, cx, cy + 8 + i * 18, 14.5, '#37474f', 'center', 700));
   }
-  // mission map
+  // district map (6 missions)
   MISSIONS.forEach((m, i) => {
-    const cx = 520 + i * 120;
+    const cx = 340 + i * 120;
     ctx.fillStyle = '#ffd54f';
     ctx.beginPath(); ctx.arc(cx, 242, 17, 0, Math.PI * 2); ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = NAVY; ctx.stroke();
     text(ctx, String(i + 1), cx, 243, 17, NAVY);
-    text(ctx, m.short, cx, 270, 12.5, '#ffffff', 'center', 800);
-    if (i < 2) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.moveTo(cx + 19, 242); ctx.lineTo(cx + 101, 242); ctx.stroke(); ctx.setLineDash([]); }
+    if (i < 5) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.moveTo(cx + 19, 242); ctx.lineTo(cx + 101, 242); ctx.stroke(); ctx.setLineDash([]); }
   });
   // play button at the robot's feet, above the card fan
   const b = { x: 516, y: 492, w: 248, h: 58 };
@@ -187,7 +186,7 @@ export function drawHelpOverlay(ctx, state) {
   panel(ctx, 240, 64, 800, 592, '#fff8e1', NAVY, 4, 24);
   outlinedText(ctx, 'HOW TO PLAY', 640, 112, 42, '#e64a19');
   const lines = [
-    ['🎯 GOAL', 'Save every citizen in 3 missions. Lose 4 citizens (or run out of turns) and the city falls.'],
+    ['🎯 GOAL', 'Save 55 citizens across 6 districts. Lose 4 citizens (or run out of turns) and the city falls.'],
     ['💧 WATER', 'Douse 2-3 fire on one building.  🫧 FOAM douses 1 + SHIELD blocks all fire growth.'],
     ['🌧 RAIN', 'Douses every building at once.  🪜 EVACUATE saves all citizens — only at fire 0!'],
     ['⭐ PERFECT RESCUE', 'Douse a building to 0 AND evacuate it the same turn: +150 bonus.'],
@@ -195,7 +194,7 @@ export function drawHelpOverlay(ctx, state) {
     ['🛡 COUNTER', 'Put its target fire to 0 and EMBER/BLAZE fizzle (+30). Foam shields block fire.'],
     ['⚡ ENERGY', '3 per turn. Card cost is the gold orb. SMOKE steals 1 energy next turn.'],
     ['🏠 INTEGRITY', 'Fire at 3 eats a heart each turn. 0 hearts = collapse, citizens inside are lost.'],
-    ['🃏 DRAFT', 'Clear a mission, draft 1 of 3 gold upgrade cards into your 36-card deck.'],
+    ['🃏 DRAFT', 'Clear a district, draft 1 of 3 gold upgrades into your 48-card deck. FOAM then WATER = STEAM BURST, RAIN then EVACUATE = RAINBOW RESCUE.'],
     ['⌨ KEYS', '1-5 select card · ←/→ choose building · Enter play · E end turn · R restart · H help'],
   ];
   lines.forEach(([title, body], i) => {
