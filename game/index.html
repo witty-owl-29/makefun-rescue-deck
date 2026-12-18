@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RESCUE DECK — 36 Cards · 3 Missions · Perfect Rescue</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #101a33; min-height: 100vh; }
+  body { display: flex; align-items: center; justify-content: center; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; }
+  #wrap { width: min(1280px, 100vw); }
+  canvas { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 18px 60px rgba(0,0,0,0.55); touch-action: manipulation; }
+  p.hint { color: #b0bec5; text-align: center; margin: 8px 0 14px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720" aria-label="Rescue Deck card game"></canvas>
+  <p class="hint">RESCUE DECK — click a card, then a glowing building. Keys 1-5, arrows, Enter, E end turn, H help.</p>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
