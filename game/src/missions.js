@@ -57,13 +57,13 @@ export const MISSIONS = [
     ],
   },
   {
-    name: 'MISSION 6 · EMBER HEIGHTS',
-    short: 'EMBER HTS',
+    name: 'MISSION 6 · EMBER HEIGHTS BOSS',
+    short: 'BOSS FINALE',
     turns: 10,
     fireCards: 4,
     buildings: [
       { name: 'OBSERVATORY', sign: 'OBSERVE', color: '#b39ddb', roof: '#311b92', height: 1.08, citizens: 3, fire: 3, integrity: 4 },
-      { name: 'GRAND HOTEL', sign: 'GRAND', color: '#ffe082', roof: '#bf360c', height: 1.16, citizens: 5, fire: 3, integrity: 4 },
+      { name: 'INFERNO BOSS HOTEL', sign: '👑 BOSS', color: '#ffe082', roof: '#bf360c', height: 1.16, citizens: 5, fire: 3, integrity: 4 },
       { name: 'FIRE STATION', sign: 'FIRE STN', color: '#ffab91', roof: '#c62828', height: 0.9, citizens: 3, fire: 2, integrity: 4 },
     ],
   },

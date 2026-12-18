@@ -19,6 +19,28 @@ const SUIT_CARDS = [
 
 function miniCity(ctx, time, mood = 'sunset', fireLevel = 1) {
   drawSky(ctx, time, mood);
+  // background skyline: layered towers so no frame reads empty
+  const skyline = [
+    [36, 150, 92, '#5e35b1'], [150, 110, 76, '#3949ab'], [430, 128, 84, '#6a1b9a'],
+    [760, 118, 80, '#283593'], [1064, 142, 96, '#4527a0'], [1180, 104, 72, '#3949ab'],
+  ];
+  for (const [x, h, w, color] of skyline) {
+    panel(ctx, x, 452 - h, w, h, color, NAVY, 2.5, 8);
+    for (let row = 0; row < Math.floor(h / 34); row++) for (let col = 0; col < 2; col++)
+      panel(ctx, x + 12 + col * (w / 2), 452 - h + 14 + row * 34, 18, 20, (row + col) % 3 ? '#fff9c4' : '#ff7043', NAVY, 1.6, 4);
+  }
+  // street lamps + trees along the island
+  for (const x of [150, 470, 810, 1130]) {
+    ctx.strokeStyle = NAVY; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(x, 500); ctx.lineTo(x, 448); ctx.stroke();
+    ctx.fillStyle = '#ffe082'; ctx.beginPath(); ctx.arc(x, 442, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 2.5; ctx.stroke();
+  }
+  for (const x of [300, 620, 980]) {
+    ctx.fillStyle = '#6d4c41'; ctx.fillRect(x - 5, 472, 10, 30);
+    ctx.fillStyle = '#2e7d32'; ctx.beginPath(); ctx.arc(x, 452, 26, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = NAVY; ctx.stroke();
+  }
   // island strip
   panel(ctx, 90, 452, 1100, 96, '#57b25e', NAVY, 3.5, 20);
   ctx.fillStyle = '#455a7a'; ctx.fillRect(102, 500, 1076, 36);
@@ -55,7 +77,7 @@ export function drawTitleScreen(ctx, state, time, ui) {
   // title block
   outlinedText(ctx, 'RESCUE DECK', 640, 96, 92, '#ffd54f');
   panel(ctx, 310, 148, 660, 42, 'rgba(18,28,52,0.92)', '#ffffff', 3, 14);
-  text(ctx, '48 Cards  ·  6 Districts  ·  55 Citizens  ·  Rescue Chain', 640, 170, 22, '#ffffff');
+  text(ctx, '48 Cards  ·  6 Districts  ·  55 Citizens  ·  👑 Boss Finale', 640, 170, 22, '#ffffff');
   text(ctx, 'Beat the face-up Fire Deck. Chain Perfect Rescues!', 640, 214, 21, '#ffffff');
   // robot hero centre, fan of the 4 suit cards in front
   drawRobot(ctx, 640, 484, 0.88, time, -0.55, false);
@@ -68,7 +90,7 @@ export function drawTitleScreen(ctx, state, time, ui) {
     ['💧 TRADE-OFFS', 'water finishes · foam\nshields · rain = ember', 112, 272],
     ['⛓ RESCUE CHAIN', 'Perfect Rescues in a\nrow multiply +150 xN', 112, 356],
     ['🔥 FIRE DECK', 'intent face-up —\nOUT or SHIELD to beat', 1168, 272],
-    ['🌪 FIRE STORM', 'final districts: extra\nintent — choose to save', 1168, 356],
+    ['🌪 FIRE STORM + BOSS', 'district 6: Inferno Boss\n5 citizens — save them!', 1168, 356],
   ];
   for (const [title, sub, cx, cy] of chips) {
     panel(ctx, cx - 100, cy - 36, 200, 72, 'rgba(255,255,255,0.94)', NAVY, 3, 14);

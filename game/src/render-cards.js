@@ -225,7 +225,7 @@ export function drawLeftHud(ctx, state) {
     if (i < 5) { ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx + 12, 112); ctx.lineTo(cx + 14, 112); ctx.stroke(); }
   }
   text(ctx, mission.name.split('·')[1].trim(), 98, 140, 15, '#ffffff');
-  text(ctx, `DISTRICT ${state.missionIndex + 1} / 6 · 55 CITIZENS`, 98, 160, 12.5, '#b0bec5', 'center', 700);
+  text(ctx, `DISTRICT ${state.missionIndex + 1}/6 · 55 CITIZENS`, 98, 160, 11.5, '#b0bec5', 'center', 700);
   ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(26, 180); ctx.lineTo(170, 180); ctx.stroke();
   hudRow(ctx, '⭐ SCORE', String(state.score), 26, 204, 144, '#ffd54f');
@@ -304,8 +304,9 @@ export function drawBottomPanels(ctx, state, ui) {
     panel(ctx, btn.x, btn.y, btn.w, btn.h, ui.hoverButton === key ? '#546e7a' : '#37474f', '#90a4ae', 2.5, 11);
     text(ctx, label, btn.x + btn.w / 2, btn.y + btn.h / 2 + 1, 13.5, '#ffffff');
   }
-  text(ctx, '1-5 card · ←→ target', 1182, 688, 12.5, '#b0bec5', 'center', 700);
-  text(ctx, 'Enter play · H help', 1182, 704, 12.5, '#b0bec5', 'center', 700);
+  panel(ctx, 1094, 664, 176, 48, 'rgba(18,28,52,0.94)', '#546e7a', 2, 12);
+  text(ctx, '1-5 card · ←→ target', 1182, 682, 12, '#cfd8dc', 'center', 700);
+  text(ctx, 'Enter play · H help', 1182, 700, 12, '#cfd8dc', 'center', 700);
 }
 
 export function drawTopBar(ctx, state) {

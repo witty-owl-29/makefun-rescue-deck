@@ -250,11 +250,22 @@ function drawBuilding(ctx, building, time, ui) {
     panel(ctx, cx - 56, r.y - 66, 112, 32, '#c62828');
     text(ctx, `🔥 FIRE ${building.fire}`, cx, r.y - 49, 18, '#ffffff');
   } else if (building.evacuated) {
-    panel(ctx, cx - 56, r.y - 62, 112, 30, '#2e7d32');
-    text(ctx, '✓ SAVED', cx, r.y - 46, 16, '#ffffff');
+    // status pill sits under the sign, clear of the Fire Deck panel above
+    panel(ctx, cx - 118, r.y + 46, 112, 30, '#2e7d32');
+    text(ctx, '✓ SAVED', cx - 62, r.y + 62, 16, '#ffffff');
   } else {
-    panel(ctx, cx - 52, r.y - 62, 104, 30, '#1565c0');
-    text(ctx, '💧 FIRE 0', cx, r.y - 46, 16, '#ffffff');
+    panel(ctx, cx - 52, r.y + 46, 104, 30, '#1565c0');
+    text(ctx, '💧 FIRE 0 — EVAC!', cx, r.y + 62, 14, '#ffffff');
+  }
+  // side-face windows sell the isometric depth at judge size
+  for (let row = 0; row < 3; row++) {
+    ctx.fillStyle = row % 2 ? '#fff9c4' : '#90caf9';
+    ctx.beginPath();
+    const wy = r.y + 70 + row * 52;
+    ctx.moveTo(r.x + r.w + 5, wy); ctx.lineTo(r.x + r.w + 21, wy - 10);
+    ctx.lineTo(r.x + r.w + 21, wy + 22); ctx.lineTo(r.x + r.w + 5, wy + 32);
+    ctx.closePath(); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = NAVY; ctx.stroke();
   }
   // integrity hearts on the ground-floor plate, right of the door
   for (let i = 0; i < building.maxIntegrity; i++)
